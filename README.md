@@ -6,31 +6,21 @@ Production-ready infrastructure for running containerized applications on AWS EC
 
 ## Architecture
 
-```
-Internet
-   │
-   ▼
-Route53 (DNS)
-   │
-   ▼
-WAF (Web ACL — rate limiting, managed rules)
-   │
-   ▼
-ALB  ──── HTTP → HTTPS redirect (port 80 → 443)
-   │      HTTPS listener (port 443, TLS 1.3, ACM cert)
-   ▼
-Target Group (IP-based, health check /)
-   │
-   ▼
-ECS Fargate Task (private subnets, auto-scaling)
-   │  infra-validator-app
-   │  ├── pulls image ◄──────────────── ECR
-   │  ├── reads secret ◄─────────────── Secrets Manager (RDS password)
-   │  ├── connects ────────────────────► RDS MySQL (database subnets)
-   │  └── connects ────────────────────► DynamoDB (via NAT → AWS API)
-   │
-   IAM Task Role (DynamoDB + Secrets Manager)
-   IAM Exec Role (ECR pull + CloudWatch + Secrets Manager)
+```mermaid
+flowchart TD
+    Internet(["Internet"]) --> Route53["Route53 (DNS)"]
+    Route53 --> WAF["WAF<br/>Web ACL — rate limiting, managed rules"]
+    WAF --> ALB["ALB<br/>HTTP → HTTPS redirect (80 → 443)<br/>HTTPS listener (443, TLS 1.3, ACM cert)"]
+    ALB --> TG["Target Group<br/>IP-based, health check /"]
+    TG --> ECS["ECS Fargate Task<br/>private subnets, auto-scaling<br/>infra-validator-app"]
+
+    ECS -->|pulls image| ECR["ECR"]
+    ECS -->|reads secret| SM["Secrets Manager<br/>(RDS password)"]
+    ECS -->|connects| RDS["RDS MySQL<br/>(database subnets)"]
+    ECS -->|connects via NAT| DDB["DynamoDB<br/>(AWS API)"]
+
+    ECS --- ExecRole["IAM Exec Role<br/>ECR pull + CloudWatch + Secrets Manager"]
+    ECS --- TaskRole["IAM Task Role<br/>DynamoDB + Secrets Manager"]
 ```
 
 **Modules**
@@ -308,6 +298,8 @@ Detailed configuration reference for individual modules:
 - [ECR — image types, tag mutability, lifecycle policy, scanning](docs/ecr.md)
 - [ECS — IAM roles, secrets, task definition, ALB integration, auto-scaling](docs/ecs.md)
 - [RDS — MySQL setup, Secrets Manager password management, networking](docs/rds.md)
+- [Security Groups — trust chain between ALB, ECS, and RDS](docs/security-groups.md)
+- [WAF — rule chain ordering and reasoning](docs/waf.md)
 
 ---
 
