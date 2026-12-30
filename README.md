@@ -6,22 +6,12 @@ Production-ready infrastructure for running containerized applications on AWS EC
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    Internet(["Internet"]) --> Route53["Route53 (DNS)"]
-    Route53 --> WAF["WAF<br/>Web ACL — rate limiting, managed rules"]
-    WAF --> ALB["ALB<br/>HTTP → HTTPS redirect (80 → 443)<br/>HTTPS listener (443, TLS 1.3, ACM cert)"]
-    ALB --> TG["Target Group<br/>IP-based, health check /"]
-    TG --> ECS["ECS Fargate Task<br/>private subnets, auto-scaling<br/>infra-validator-app"]
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/architecture-dark.svg">
+  <img src="./docs/assets/architecture-light.svg" alt="Architecture: Containers in two zones that scale by themselves, with no servers to manage">
+</picture>
 
-    ECS -->|pulls image| ECR["ECR"]
-    ECS -->|reads secret| SM["Secrets Manager<br/>(RDS password)"]
-    ECS -->|connects| RDS["RDS MySQL<br/>(database subnets)"]
-    ECS -->|connects via NAT| DDB["DynamoDB<br/>(AWS API)"]
-
-    ECS --- ExecRole["IAM Exec Role<br/>ECR pull + CloudWatch + Secrets Manager"]
-    ECS --- TaskRole["IAM Task Role<br/>DynamoDB + Secrets Manager"]
-```
+[Open the diagram in full size](./docs/assets/architecture-full.png)
 
 **Modules**
 
